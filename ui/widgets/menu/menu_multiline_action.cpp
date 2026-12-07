@@ -8,7 +8,6 @@
 
 #include "ui/widgets/labels.h"
 #include "ui/widgets/menu/menu_item_background.h"
-#include "ui/qt_object_factory.h"
 
 namespace Ui::Menu {
 
@@ -50,8 +49,7 @@ MultilineAction::MultilineAction(
 	rpl::single(std::move(about)),
 	stLabel,
 	st::defaultPopupMenu,
-	context))
-, _dummyAction(Ui::CreateChild<QAction>(parent.get())) {
+	context)) {
 	ItemBase::enableMouseSelecting();
 	_text->setAttribute(Qt::WA_TransparentForMouseEvents);
 	updateMinWidth();
@@ -63,14 +61,6 @@ MultilineAction::MultilineAction(
 		_text->moveToLeft(skip, top);
 		resize(width, contentHeight());
 	}, lifetime());
-}
-
-not_null<QAction*> MultilineAction::action() const {
-	return _dummyAction;
-}
-
-bool MultilineAction::isEnabled() const {
-	return true;
 }
 
 int MultilineAction::contentHeight() const {
