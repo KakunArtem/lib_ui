@@ -10,6 +10,8 @@
 #include "ui/platform/ui_popup_backdrop.h"
 #include "styles/style_widgets.h"
 
+#include <QtGui/QPainter>
+
 namespace Ui::Menu {
 
 Separator::Separator(
@@ -26,7 +28,7 @@ Separator::Separator(
 	fitToMenuWidth();
 	paintRequest(
 	) | rpl::on_next([=] {
-		Painter p(this);
+		auto p = QPainter(this);
 
 		const auto bg = QRect(0, 0, width(), _height);
 		if (Platform::InPopupBackdrop(p)) {
