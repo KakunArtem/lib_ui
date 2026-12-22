@@ -438,7 +438,9 @@ void RoundButton::resizeToText(const TextWithEntities &text) {
 			_st.height + _st.padding.top() + _st.padding.bottom());
 	} else if (_st.width <= 0) {
 		resize(
-			innerWidth - _st.width + _st.padding.left() + _st.padding.right(),
+			(std::max(innerWidth - _st.width, _st.minWidth)
+				+ _st.padding.left()
+				+ _st.padding.right()),
 			_st.height + _st.padding.top() + _st.padding.bottom());
 	} else {
 		resize(

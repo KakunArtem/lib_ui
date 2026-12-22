@@ -99,6 +99,7 @@ RoundButton {
 
 	width: pixels;
 	height: pixels;
+	minWidth: pixels; // for a width that follows the text, without padding
 	radius: pixels;
 	fullRadius: bool;
 	padding: margins;
