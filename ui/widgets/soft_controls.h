@@ -55,8 +55,11 @@ struct SoftButtonTint {
 };
 
 // The resolver gets the label color of the button's style. It is asked on
-// every paint, so it follows the palette. Without one nothing is tinted.
-void SetSoftButtonTint(Fn<SoftButtonTint(const QColor &label)> resolver);
+// every paint, so it follows the palette. Without one, or when it returns
+// nothing, nothing is tinted.
+using SoftButtonTintResolver = Fn<std::optional<SoftButtonTint>(
+	const QColor &label)>;
+void SetSoftButtonTint(SoftButtonTintResolver resolver);
 [[nodiscard]] std::optional<SoftButtonTint> TintForButton(
 	const QColor &label);
 

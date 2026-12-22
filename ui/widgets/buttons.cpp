@@ -280,10 +280,11 @@ void FlatButton::paintEvent(QPaintEvent *e) {
 	paintRipple(p, 0, 0);
 
 	const auto &font = isOver() ? _st.overFont : _st.font;
-	const auto color = _colorOverride
-		? *_colorOverride
-		: (isOver() ? _st.overColor : _st.color)->c;
-	const auto tint = (_st.capsuleHeight > 0 && !_text.isEmpty())
+	const auto color = _colorOverride.value_or(
+		(isOver() ? _st.overColor : _st.color)->c);
+	const auto tint = (_st.capsuleHeight > 0
+		&& !_text.isEmpty()
+		&& !_colorOverride)
 		? TintForButton(color)
 		: std::nullopt;
 	if (tint) {
@@ -304,7 +305,7 @@ void FlatButton::paintEvent(QPaintEvent *e) {
 
 	p.setFont(font);
 	p.setRenderHint(QPainter::TextAntialiasing);
-	p.setPen((tint && !_colorOverride) ? tint->label : color);
+	p.setPen(tint ? tint->label : color);
 
 	const auto textRect = inner.marginsRemoved(
 		_textMargins
@@ -436,8 +437,10 @@ void RoundButton::setSoftTinted(bool tinted) {
 }
 
 std::optional<SoftButtonTint> RoundButton::softTint() const {
+	// A label drawn by a child widget cannot follow the tint's label color.
 	if (!_softTinted
 		|| _brushOverride
+		|| _text.isEmpty()
 		|| ControlFill(_st.textBg).alpha() != 0) {
 		return std::nullopt;
 	}
