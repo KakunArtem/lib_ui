@@ -74,7 +74,7 @@ LinkButton::LinkButton(
 }
 
 void LinkButton::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	const auto &font = (isOver() ? _st.overFont : _st.font);
 	const auto pen = _textFgOverride.has_value()
@@ -527,7 +527,7 @@ int RoundButton::contentWidth() const {
 }
 
 void RoundButton::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	auto innerWidth = contentWidth();
 	auto rounded = rect().marginsRemoved(_st.padding);
@@ -715,7 +715,7 @@ float64 IconButton::iconOverOpacity() const {
 }
 
 void IconButton::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	paintRipple(p, _st.rippleAreaPosition, _rippleColorOverride ? &(*_rippleColorOverride)->c : nullptr);
 
@@ -1059,7 +1059,7 @@ int SettingsButton::fullTextWidth() const {
 }
 
 void SettingsButton::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	const auto paintOver = (isOver() || isDown()) && !isDisabled();
 	if (const auto shape = _st.pillRadius
@@ -1091,7 +1091,10 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 	}
 }
 
-void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
+void SettingsButton::paintBg(
+		QPainter &p,
+		const QRect &rect,
+		bool over) const {
 	const auto fill = ControlFill(over ? _st.textBgOver : _st.textBg);
 	if (fill.alpha() <= 0) {
 		return;
@@ -1123,7 +1126,7 @@ QPoint SettingsButton::prepareRippleStartPosition() const {
 		: position;
 }
 
-void SettingsButton::paintText(Painter &p, bool over, int outerw) const {
+void SettingsButton::paintText(QPainter &p, bool over, int outerw) const {
 	const auto available = textAvailableWidth(outerw);
 	if (available <= 0) {
 		return;
@@ -1149,7 +1152,7 @@ int SettingsButton::textAvailableWidth(int outerw) const {
 		- (_toggle ? (_st.toggleSkip + _toggle->getSize().width()) : 0);
 }
 
-void SettingsButton::paintToggle(Painter &p, int outerw) const {
+void SettingsButton::paintToggle(QPainter &p, int outerw) const {
 	if (_toggle) {
 		auto rect = toggleRect();
 		_toggle->paint(p, rect.left(), rect.top(), outerw);
