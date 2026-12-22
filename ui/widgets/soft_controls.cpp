@@ -8,6 +8,7 @@
 
 #include "styles/palette.h"
 #include "ui/style/style_core_scale.h"
+#include "styles/style_widgets.h"
 
 #include <QtGui/QPainter>
 #include <QtGui/QPainterPath>
@@ -18,6 +19,7 @@ namespace {
 
 auto Enabled = false;
 auto Hover = QColor();
+auto SoftButtonRadius = 0;
 
 constexpr auto kCardShapesProperty = "softCardShapes";
 constexpr auto kCardRadiusProperty = "softCardRadius";
@@ -63,6 +65,29 @@ QColor ControlFill(const style::color &fill) {
 		.windowBgOver = st::windowBgOver->c,
 		.hover = Hover,
 	});
+}
+
+int ResolveButtonRadius(
+		int styleRadius,
+		int height,
+		int soft,
+		int fallback) {
+	if (styleRadius) {
+		return styleRadius;
+	}
+	return soft ? std::min(soft, height / 2) : fallback;
+}
+
+void SetSoftButtonRadius(int radius) {
+	SoftButtonRadius = radius;
+}
+
+int ButtonRadius(int styleRadius, int height) {
+	return ResolveButtonRadius(
+		styleRadius,
+		height,
+		SoftButtonRadius,
+		st::buttonRadius);
 }
 
 void SetCardShapes(

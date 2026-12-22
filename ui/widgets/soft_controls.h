@@ -35,6 +35,18 @@ void SetSoftControls(bool enabled);
 void SetSoftControlHover(QColor hover);
 [[nodiscard]] QColor ControlFill(const style::color &fill);
 
+// The corner of a button: its style's own radius when it has one, then
+// the soft radius (at most half the height), then the toolkit fallback.
+[[nodiscard]] int ResolveButtonRadius(
+	int styleRadius,
+	int height,
+	int soft,
+	int fallback);
+
+// Zero, the default, keeps st::buttonRadius.
+void SetSoftButtonRadius(int radius);
+[[nodiscard]] int ButtonRadius(int styleRadius, int height);
+
 // A BoxContent with this property set to true never shows the lines
 // at the top and bottom of its scroll area.
 inline constexpr auto kNoScrollShadowsProperty = "softNoScrollShadows";

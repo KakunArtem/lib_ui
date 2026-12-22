@@ -307,8 +307,8 @@ RoundButton::RoundButton(
 : RippleButton(parent, st.ripple)
 , _textFull(std::move(text) | rpl::map(Text::WithEntities))
 , _st(st)
-, _roundRect(st.radius ? st.radius : st::buttonRadius, _st.textBg)
-, _roundRectOver(st.radius ? st.radius : st::buttonRadius, _st.textBgOver)
+, _roundRect(ButtonRadius(_st.radius, _st.height), _st.textBg)
+, _roundRectOver(ButtonRadius(_st.radius, _st.height), _st.textBgOver)
 , _fullRadius(st.fullRadius) {
 	_textFull.value(
 	) | rpl::on_next([=](const TextWithEntities &text) {
@@ -517,7 +517,7 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 			PainterHighQualityEnabler hq(p);
 			p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
 			p.setBrush(brush);
-			const auto radius = _st.radius ? _st.radius : st::buttonRadius;
+			const auto radius = ButtonRadius(_st.radius, _st.height);
 			p.drawRoundedRect(fill, radius, radius);
 		} else {
 			rect.paint(p, fill);
@@ -617,7 +617,7 @@ QImage RoundButton::prepareRippleMask() const {
 	}
 	return RippleAnimation::RoundRectMask(
 		rounded.size(),
-		_st.radius ? _st.radius : st::buttonRadius);
+		ButtonRadius(_st.radius, _st.height));
 }
 
 QPoint RoundButton::prepareRippleStartPosition() const {
