@@ -405,6 +405,26 @@ void RoundButton::setFullRadius(bool enabled) {
 	update();
 }
 
+void RoundButton::setSoftTinted(bool tinted) {
+	if (_softTinted == tinted) {
+		return;
+	}
+	const auto was = softTint().has_value();
+	_softTinted = tinted;
+	if (softTint().has_value() != was) {
+		resizeToText(_textFull.current());
+	}
+}
+
+std::optional<SoftButtonTint> RoundButton::softTint() const {
+	if (!_softTinted
+		|| _brushOverride
+		|| ControlFill(_st.textBg).alpha() != 0) {
+		return std::nullopt;
+	}
+	return TintForButton(_st.textFg->c);
+}
+
 void RoundButton::setCornerRadii(
 		int topLeft,
 		int topRight,
@@ -437,8 +457,11 @@ void RoundButton::resizeToText(const TextWithEntities &text) {
 			innerWidth - _fullWidthOverride,
 			_st.height + _st.padding.top() + _st.padding.bottom());
 	} else if (_st.width <= 0) {
+		const auto minWidth = softTint()
+			? std::max(_st.minWidth, st::softButtonMinWidth)
+			: _st.minWidth;
 		resize(
-			(std::max(innerWidth - _st.width, _st.minWidth)
+			(std::max(innerWidth - _st.width, minWidth)
 				+ _st.padding.left()
 				+ _st.padding.right()),
 			_st.height + _st.padding.top() + _st.padding.bottom());
@@ -489,25 +512,15 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 	if (_fullWidthOverride < 0) {
 		rounded = QRect(0, rounded.top(), innerWidth - _fullWidthOverride, rounded.height());
 	}
-	const auto drawRect = [&](const RoundRect &rect) {
-		const auto fill = myrtlrect(rounded);
-		const auto mapped = ControlFill(rect.color());
-		const auto changed = (mapped != rect.color()->c);
-		const auto brush = _brushOverride
-			? *_brushOverride
-			: changed
-			? QBrush(mapped)
-			: rect.color()->b;
+	const auto fill = myrtlrect(rounded);
+	const auto drawBrush = [&](const QBrush &brush) {
+		PainterHighQualityEnabler hq(p);
+		p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
+		p.setBrush(brush);
 		if (_fullRadius) {
 			const auto radius = rounded.height() / 2;
-			PainterHighQualityEnabler hq(p);
-			p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
-			p.setBrush(brush);
 			p.drawRoundedRect(fill, radius, radius);
 		} else if (_cornerRadii) {
-			auto hq = PainterHighQualityEnabler(p);
-			p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
-			p.setBrush(brush);
 			p.drawPath(
 				ComplexRoundedRectPath(
 					fill,
@@ -515,12 +528,21 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 					(*_cornerRadii)[1],
 					(*_cornerRadii)[2],
 					(*_cornerRadii)[3]));
-		} else if (_brushOverride || changed) {
-			PainterHighQualityEnabler hq(p);
-			p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
-			p.setBrush(brush);
+		} else {
 			const auto radius = ButtonRadius(_st.radius, _st.height);
 			p.drawRoundedRect(fill, radius, radius);
+		}
+	};
+	const auto drawRect = [&](const RoundRect &rect) {
+		const auto mapped = ControlFill(rect.color());
+		const auto changed = (mapped != rect.color()->c);
+		const auto brush = _brushOverride
+			? *_brushOverride
+			: changed
+			? QBrush(mapped)
+			: rect.color()->b;
+		if (_fullRadius || _cornerRadii || _brushOverride || changed) {
+			drawBrush(brush);
 		} else {
 			rect.paint(p, fill);
 		}
@@ -528,12 +550,16 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 	if (_penOverride && !_rippleOverride) {
 		paintRipple(p, rounded.topLeft());
 	}
-	drawRect(_roundRect);
-
 	auto over = isOver();
 	auto down = isDown();
-	if (!_brushOverride && (over || down)) {
-		drawRect(_roundRectOver);
+	const auto tint = softTint();
+	if (tint) {
+		drawBrush((over || down) ? tint->over : tint->rest);
+	} else {
+		drawRect(_roundRect);
+		if (!_brushOverride && (over || down)) {
+			drawRect(_roundRectOver);
+		}
 	}
 
 	if (!_penOverride || _rippleOverride) {
@@ -565,6 +591,8 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 	if (!_text.isEmpty()) {
 		if (_textFgOverride) {
 			p.setPen(*_textFgOverride);
+		} else if (tint) {
+			p.setPen(tint->label);
 		} else {
 			p.setPen((over || down) ? _st.textFgOver : _st.textFg);
 		}
@@ -581,7 +609,13 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 	}
 	if (_numbers) {
 		textLeft += widthForText + (widthForText ? _st.numbersSkip : 0);
-		p.setPen((over || down) ? _st.numbersTextFgOver : _st.numbersTextFg);
+		if (tint) {
+			p.setPen(tint->label);
+		} else {
+			p.setPen((over || down)
+				? _st.numbersTextFgOver
+				: _st.numbersTextFg);
+		}
 		_numbers->paint(p, textLeft, textTop, width());
 	}
 	if (!_st.icon.empty()) {

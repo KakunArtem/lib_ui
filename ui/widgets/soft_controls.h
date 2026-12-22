@@ -6,6 +6,7 @@
 //
 #pragma once
 
+#include "base/basic_types.h"
 #include "ui/style/style_core_types.h"
 
 #include <QtGui/QColor>
@@ -46,6 +47,18 @@ void SetSoftControlHover(QColor hover);
 // Zero, the default, keeps st::buttonRadius.
 void SetSoftButtonRadius(int radius);
 [[nodiscard]] int ButtonRadius(int styleRadius, int height);
+
+struct SoftButtonTint {
+	QColor rest;
+	QColor over;
+	QColor label;
+};
+
+// The resolver gets the label color of the button's style. It is asked on
+// every paint, so it follows the palette. Without one nothing is tinted.
+void SetSoftButtonTint(Fn<SoftButtonTint(const QColor &label)> resolver);
+[[nodiscard]] std::optional<SoftButtonTint> TintForButton(
+	const QColor &label);
 
 // A BoxContent with this property set to true never shows the lines
 // at the top and bottom of its scroll area.

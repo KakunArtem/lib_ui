@@ -367,6 +367,11 @@ void BoxLayerWidget::addButton(object_ptr<AbstractButton> button) {
 	const auto raw = _buttons.back().data();
 	raw->setParent(this);
 	raw->show();
+	if (_buttons.size() == 1) {
+		if (const auto round = dynamic_cast<RoundButton*>(raw)) {
+			round->setSoftTinted(true);
+		}
+	}
 	if (st().buttonWide) {
 		widthValue() | rpl::on_next([=](int width) {
 			const auto buttonWidth = width

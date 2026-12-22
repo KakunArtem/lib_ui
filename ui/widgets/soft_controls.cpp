@@ -20,6 +20,7 @@ namespace {
 auto Enabled = false;
 auto Hover = QColor();
 auto SoftButtonRadius = 0;
+auto SoftButtonTintResolver = Fn<SoftButtonTint(const QColor &)>();
 
 constexpr auto kCardShapesProperty = "softCardShapes";
 constexpr auto kCardRadiusProperty = "softCardRadius";
@@ -88,6 +89,17 @@ int ButtonRadius(int styleRadius, int height) {
 		height,
 		SoftButtonRadius,
 		st::buttonRadius);
+}
+
+void SetSoftButtonTint(Fn<SoftButtonTint(const QColor &label)> resolver) {
+	SoftButtonTintResolver = std::move(resolver);
+}
+
+std::optional<SoftButtonTint> TintForButton(const QColor &label) {
+	if (!Enabled || !SoftButtonTintResolver) {
+		return std::nullopt;
+	}
+	return SoftButtonTintResolver(label);
 }
 
 void SetCardShapes(
