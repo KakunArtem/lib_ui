@@ -81,6 +81,9 @@ FlatButton {
 
 	textTop: pixels;
 
+	capsuleHeight: pixels; // a tint behind the text under soft controls
+	capsulePadding: pixels;
+
 	font: font;
 	overFont: font;
 

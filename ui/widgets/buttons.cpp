@@ -279,13 +279,32 @@ void FlatButton::paintEvent(QPaintEvent *e) {
 
 	paintRipple(p, 0, 0);
 
-	p.setFont(isOver() ? _st.overFont : _st.font);
-	p.setRenderHint(QPainter::TextAntialiasing);
-	if (_colorOverride) {
-		p.setPen(*_colorOverride);
-	} else {
-		p.setPen(isOver() ? _st.overColor : _st.color);
+	const auto &font = isOver() ? _st.overFont : _st.font;
+	const auto color = _colorOverride
+		? *_colorOverride
+		: (isOver() ? _st.overColor : _st.color)->c;
+	const auto tint = (_st.capsuleHeight > 0 && !_text.isEmpty())
+		? TintForButton(color)
+		: std::nullopt;
+	if (tint) {
+		const auto capsuleWidth = std::min(
+			font->width(_text) + 2 * _st.capsulePadding,
+			inner.width());
+		const auto capsule = QRect(
+			inner.x() + (inner.width() - capsuleWidth) / 2,
+			inner.y() + (inner.height() - _st.capsuleHeight) / 2,
+			capsuleWidth,
+			_st.capsuleHeight);
+		const auto radius = ButtonRadius(0, _st.capsuleHeight);
+		auto hq = PainterHighQualityEnabler(p);
+		p.setPen(Qt::NoPen);
+		p.setBrush((isOver() || isDown()) ? tint->over : tint->rest);
+		p.drawRoundedRect(capsule, radius, radius);
 	}
+
+	p.setFont(font);
+	p.setRenderHint(QPainter::TextAntialiasing);
+	p.setPen((tint && !_colorOverride) ? tint->label : color);
 
 	const auto textRect = inner.marginsRemoved(
 		_textMargins
