@@ -126,6 +126,13 @@ protected:
 
 	void onStateChanged(State was, StateChangeSource source) override;
 
+	// Returns the color for the content, or nothing when there is no capsule.
+	std::optional<QColor> paintCapsule(
+		QPainter &p,
+		const QRect &inner,
+		int contentWidth,
+		const QColor &label) const;
+
 private:
 	QString _text;
 	QMargins _textMargins;

@@ -282,30 +282,13 @@ void FlatButton::paintEvent(QPaintEvent *e) {
 	const auto &font = isOver() ? _st.overFont : _st.font;
 	const auto color = _colorOverride.value_or(
 		(isOver() ? _st.overColor : _st.color)->c);
-	const auto tint = (_st.capsuleHeight > 0
-		&& !_text.isEmpty()
-		&& !_colorOverride)
-		? TintForButton(color)
-		: std::nullopt;
-	if (tint) {
-		const auto capsuleWidth = std::min(
-			font->width(_text) + 2 * _st.capsulePadding,
-			inner.width());
-		const auto capsule = QRect(
-			inner.x() + (inner.width() - capsuleWidth) / 2,
-			inner.y() + (inner.height() - _st.capsuleHeight) / 2,
-			capsuleWidth,
-			_st.capsuleHeight);
-		const auto radius = ButtonRadius(0, _st.capsuleHeight);
-		auto hq = PainterHighQualityEnabler(p);
-		p.setPen(Qt::NoPen);
-		p.setBrush((isOver() || isDown()) ? tint->over : tint->rest);
-		p.drawRoundedRect(capsule, radius, radius);
-	}
+	const auto label = (_text.isEmpty() || _colorOverride)
+		? std::nullopt
+		: paintCapsule(p, inner, font->width(_text), color);
 
 	p.setFont(font);
 	p.setRenderHint(QPainter::TextAntialiasing);
-	p.setPen(tint ? tint->label : color);
+	p.setPen(label.value_or(color));
 
 	const auto textRect = inner.marginsRemoved(
 		_textMargins
@@ -313,6 +296,33 @@ void FlatButton::paintEvent(QPaintEvent *e) {
 		{ 0, _st.textTop, 0, 0 }
 	);
 	p.drawText(textRect, _text, style::al_top);
+}
+
+std::optional<QColor> FlatButton::paintCapsule(
+		QPainter &p,
+		const QRect &inner,
+		int contentWidth,
+		const QColor &label) const {
+	const auto tint = (_st.capsuleHeight > 0)
+		? TintForButton(label)
+		: std::nullopt;
+	if (!tint) {
+		return std::nullopt;
+	}
+	const auto capsuleWidth = std::min(
+		contentWidth + 2 * _st.capsulePadding,
+		inner.width());
+	const auto capsule = QRect(
+		inner.x() + (inner.width() - capsuleWidth) / 2,
+		inner.y() + (inner.height() - _st.capsuleHeight) / 2,
+		capsuleWidth,
+		_st.capsuleHeight);
+	const auto radius = ButtonRadius(0, _st.capsuleHeight);
+	auto hq = PainterHighQualityEnabler(p);
+	p.setPen(Qt::NoPen);
+	p.setBrush((isOver() || isDown()) ? tint->over : tint->rest);
+	p.drawRoundedRect(capsule, radius, radius);
+	return tint->label;
 }
 
 void FlatButton::setTextMargins(QMargins margins) {
