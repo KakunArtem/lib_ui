@@ -6,6 +6,7 @@
 //
 #include "ui/wrap/slide_wrap.h"
 
+#include "ui/widgets/soft_controls.h"
 #include "ui/ui_utility.h"
 #include "styles/style_basic.h"
 
@@ -65,7 +66,7 @@ SlideWrap<RpWidget> *SlideWrap<RpWidget>::toggle(
 				_toggled ? 0. : 1.,
 				_toggled ? 1. : 0.,
 				_duration,
-				anim::linear);
+				SoftControls() ? anim::easeOutCubic : anim::linear);
 		}
 	}
 	if (animate) {
