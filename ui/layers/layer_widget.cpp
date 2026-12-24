@@ -50,7 +50,8 @@ public:
 		QPixmap &&bodyCache,
 		QPixmap &&mainMenuCache,
 		QPixmap &&specialLayerCache,
-		QPixmap &&layerCache);
+		QPixmap &&layerCache,
+		bool layerCacheScales);
 	void removeBodyCache();
 	[[nodiscard]] bool hasBodyCache() const;
 	void refreshBodyCache(QPixmap &&bodyCache);
@@ -94,6 +95,7 @@ private:
 
 	QRect _specialLayerBox, _specialLayerCacheBox;
 	QRect _layerBox, _layerCacheBox;
+	bool _layerCacheScales = false;
 	int _mainMenuRight = 0;
 
 	bool _mainMenuShown = false;
@@ -107,7 +109,9 @@ void LayerStackWidget::BackgroundWidget::setCacheImages(
 		QPixmap &&bodyCache,
 		QPixmap &&mainMenuCache,
 		QPixmap &&specialLayerCache,
-		QPixmap &&layerCache) {
+		QPixmap &&layerCache,
+		bool layerCacheScales) {
+	_layerCacheScales = layerCacheScales;
 	_bodyCache = std::move(bodyCache);
 	_mainMenuCache = std::move(mainMenuCache);
 	_specialLayerCache = std::move(specialLayerCache);
@@ -367,7 +371,7 @@ void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
 	if (!_layerCache.isNull() && layerOpacity > 0) {
 		p.setOpacity(layerOpacity);
 		const auto &extend = st::boxRoundShadow.extend;
-		if (layerOpacity < 1. && AdvancedMotion()) {
+		if (layerOpacity < 1. && _layerCacheScales && AdvancedMotion()) {
 			const auto skip = (1. - kSoftShowScale) * (1. - layerOpacity) / 2.;
 			const auto full = QRectF(style::rtlrect(
 				layerBox.marginsAdded(extend),
@@ -622,8 +626,10 @@ void LayerStackWidget::setCacheImages() {
 		specialLayerCache = Ui::Shadow::grab(_specialLayer, st::boxRoundShadow, sides);
 	}
 	auto layerCache = QPixmap();
+	auto layerCacheScales = false;
 	if (auto layer = currentLayer()) {
 		layerCache = Ui::Shadow::grab(layer, st::boxRoundShadow);
+		layerCacheScales = (dynamic_cast<BoxLayerWidget*>(layer) != nullptr);
 	}
 	if (isAncestorOf(window()->focusWidget())) {
 		setFocus();
@@ -637,7 +643,12 @@ void LayerStackWidget::setCacheImages() {
 	}
 	setAttribute(Qt::WA_OpaquePaintEvent, !bodyCache.isNull());
 	updateLayerBoxes();
-	_background->setCacheImages(std::move(bodyCache), std::move(mainMenuCache), std::move(specialLayerCache), std::move(layerCache));
+	_background->setCacheImages(
+		std::move(bodyCache),
+		std::move(mainMenuCache),
+		std::move(specialLayerCache),
+		std::move(layerCache),
+		layerCacheScales);
 }
 
 void LayerStackWidget::closeLayer(not_null<LayerWidget*> layer) {
