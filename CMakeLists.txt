@@ -76,6 +76,8 @@ PRIVATE
     ui/effects/show_animation.h
     ui/effects/slide_animation.cpp
     ui/effects/slide_animation.h
+    ui/effects/soft_motion.cpp
+    ui/effects/soft_motion.h
     ui/effects/spoiler_mess.cpp
     ui/effects/spoiler_mess.h
     ui/gl/gl_detection.cpp
