@@ -8,12 +8,15 @@
 
 #include "ui/toast/toast_manager.h"
 #include "ui/toast/toast_widget.h"
+#include "ui/widgets/soft_controls.h"
 #include "styles/style_widgets.h"
 
 #include <vector>
 
 namespace Ui::Toast {
 namespace {
+
+constexpr auto kSoftHideDuration = crl::time(160);
 
 QPointer<QWidget> DefaultParent;
 
@@ -41,7 +44,8 @@ Instance::Instance(
 		[=] { shownAnimationCallback(); },
 		0.,
 		1.,
-		_sliding ? _st->durationSlide : _st->durationFadeIn);
+		_sliding ? _st->durationSlide : _st->durationFadeIn,
+		(!_sliding && SoftControls()) ? anim::easeOutCubic : anim::linear);
 }
 
 void SetDefaultParent(not_null<QWidget*> parent) {
@@ -110,7 +114,11 @@ void Instance::hideAnimated() {
 		[=] { shownAnimationCallback(); },
 		1.,
 		0.,
-		_sliding ? _st->durationSlide : _st->durationFadeOut);
+		(_sliding
+			? _st->durationSlide
+			: SoftControls()
+			? kSoftHideDuration
+			: _st->durationFadeOut));
 }
 
 void Instance::hide() {

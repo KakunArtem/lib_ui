@@ -20,6 +20,7 @@ constexpr auto kSpringMaxStep = crl::time(20); // One late frame must not eat th
 constexpr auto kSpringMaxDuration = crl::time(1000);
 
 rpl::variable<bool> Advanced = false;
+auto ToastRise = 0;
 
 } // namespace
 
@@ -33,6 +34,14 @@ bool AdvancedMotion() {
 
 rpl::producer<bool> AdvancedMotionValue() {
 	return Advanced.value();
+}
+
+void SetSoftToastRise(int rise) {
+	ToastRise = rise;
+}
+
+int SoftToastRise() {
+	return ToastRise;
 }
 
 void SpringValue::retarget(float64 to, float64 response) {

@@ -6,6 +6,7 @@
 //
 #include "ui/toast/toast_widget.h"
 
+#include "ui/effects/soft_motion.h"
 #include "ui/image/image_prepare.h"
 #include "ui/painter.h"
 #include "ui/text/text_utilities.h"
@@ -468,7 +469,8 @@ void Widget::updateGeometry() {
 			const auto add = _addToAttach.current();
 			switch (_attach) {
 			case RectPart::None:
-				return middle;
+				return middle
+					+ QPoint(0, interpolated(SoftToastRise(), 0));
 			case RectPart::Left:
 				return QPoint(
 					interpolated(-width, _st->margin.left() + add),
@@ -504,6 +506,9 @@ void Widget::setShownLevel(float64 shownLevel) {
 	if (_attach != RectPart::None) {
 		_updateShownGeometry(_shownLevel);
 	} else {
+		if (SoftToastRise()) {
+			_updateShownGeometry(_shownLevel);
+		}
 		update();
 	}
 }

@@ -9,6 +9,7 @@
 #include "ui/cached_special_layer_shadow_corners.h"
 #include "ui/layers/box_layer_widget.h"
 #include "ui/widgets/shadow.h"
+#include "ui/widgets/soft_controls.h"
 #include "ui/image/image_prepare.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
@@ -23,6 +24,8 @@
 
 namespace Ui {
 namespace {
+
+constexpr auto kSoftHideDuration = crl::time(130);
 
 auto MainMenuCornerRadius = 0;
 
@@ -133,7 +136,14 @@ void LayerStackWidget::BackgroundWidget::refreshBodyCache(
 void LayerStackWidget::BackgroundWidget::startAnimation(
 		Action action,
 		crl::time duration) {
-	_duration = (duration > 0) ? duration : st::boxDuration;
+	const auto hiding = (action == Action::HideLayer)
+		|| (action == Action::HideSpecialLayer)
+		|| (action == Action::HideAll);
+	_duration = (duration > 0)
+		? duration
+		: (hiding && !_mainMenuShown && SoftControls())
+		? kSoftHideDuration
+		: st::boxDuration;
 	if (action == Action::ShowMainMenu) {
 		setMainMenuShown(true);
 	} else if (action != Action::HideLayer
@@ -202,7 +212,8 @@ void LayerStackWidget::BackgroundWidget::setSpecialLayerShown(bool shown) {
 			[this] { animationCallback(); },
 			_specialLayerShown ? 0. : 1.,
 			_specialLayerShown ? 1. : 0.,
-			_duration);
+			_duration,
+			SoftControls() ? anim::easeOutCubic : anim::linear);
 	}
 	checkWasShown(wasShown);
 }
@@ -215,20 +226,25 @@ void LayerStackWidget::BackgroundWidget::setLayerShown(bool shown) {
 			[this] { animationCallback(); },
 			_layerShown ? 0. : 1.,
 			_layerShown ? 1. : 0.,
-			_duration);
+			_duration,
+			SoftControls() ? anim::easeOutCubic : anim::linear);
 	}
 	checkWasShown(wasShown);
 }
 
 void LayerStackWidget::BackgroundWidget::checkWasShown(bool wasShown) {
 	if (isShown() != wasShown) {
-		// Hiding fades the dim linearly, matching the box fade.
+		// Hiding fades the dim on the box's own curve.
 		_a_shown.start(
 			[this] { animationCallback(); },
 			wasShown ? 1. : 0.,
 			wasShown ? 0. : 1.,
 			_duration,
-			wasShown ? anim::linear : anim::easeOutCirc);
+			(!wasShown
+				? anim::easeOutCirc
+				: SoftControls()
+				? anim::easeOutCubic
+				: anim::linear));
 	}
 }
 

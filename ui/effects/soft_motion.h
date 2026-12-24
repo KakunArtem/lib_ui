@@ -18,6 +18,9 @@ void SetAdvancedMotion(bool enabled);
 [[nodiscard]] bool AdvancedMotion();
 [[nodiscard]] rpl::producer<bool> AdvancedMotionValue();
 
+void SetSoftToastRise(int rise);
+[[nodiscard]] int SoftToastRise();
+
 inline constexpr auto kSpringResponse = 28.;
 
 struct SpringValue {
