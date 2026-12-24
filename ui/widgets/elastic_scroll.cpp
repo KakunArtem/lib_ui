@@ -10,6 +10,7 @@
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
 #include "ui/widgets/soft_controls.h"
+#include "ui/widgets/wheel_flight.h"
 #include "base/qt/qt_common_adapters.h"
 #include "styles/style_widgets.h"
 
@@ -74,6 +75,15 @@ constexpr auto kMaxTrackedVelocity = 6000.;
 
 // Pixels a Soft Panels scroll thumb grows on each side while hovered.
 constexpr auto kSoftBarGrow = 2.;
+
+base::flat_map<ElasticScroll*, std::unique_ptr<WheelFlight>> WheelFlights;
+
+void StopWheelFlight(not_null<ElasticScroll*> scroll) {
+	const auto i = WheelFlights.find(scroll);
+	if (i != end(WheelFlights)) {
+		i->second->stop();
+	}
+}
 
 } // namespace
 
@@ -415,6 +425,8 @@ ElasticScroll::ElasticScroll(
 }
 
 ElasticScroll::~ElasticScroll() {
+	WheelFlights.remove(this);
+
 	// Destroy the _bar cleanly (keeping _bar == nullptr) to avoid a crash:
 	//
 	// _bar destructor may send LeaveEvent to ElasticScroll,
@@ -947,13 +959,34 @@ bool ElasticScroll::handleWheelEvent(
 			if (!weak) {
 				return true;
 			}
-			tryScrollTo(_state.visibleFrom + delta);
+			if (_vertical
+				&& delta
+				&& !touch
+				&& SmoothWheel()
+				&& IsWheelNotch(e)) {
+				auto &flight = WheelFlights[this];
+				if (!flight) {
+					flight = std::make_unique<WheelFlight>(
+						[=] { return _state.visibleFrom; },
+						[=](int position) { return willScrollTo(position); },
+						[=](int position) { tryScrollTo(position); });
+				}
+				flight->add(delta);
+				if (!weak) {
+					return true;
+				}
+			} else {
+				StopWheelFlight(this);
+				tryScrollTo(_state.visibleFrom + delta);
+			}
 			_movement = Movement::None;
 		} else if (!_overscrollReturnAnimation.animating()) {
+			StopWheelFlight(this);
 			overscrollReturn();
 		}
 		return true;
 	}
+	StopWheelFlight(this);
 	const auto momentum = (phase == Qt::ScrollMomentum)
 		|| (phase == Qt::ScrollEnd);
 	trackWheelVelocity(phase, delta, crl::time(e->timestamp()));

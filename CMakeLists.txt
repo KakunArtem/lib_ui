@@ -294,6 +294,8 @@ PRIVATE
     ui/widgets/time_input.h
     ui/widgets/tooltip.cpp
     ui/widgets/tooltip.h
+    ui/widgets/wheel_flight.cpp
+    ui/widgets/wheel_flight.h
     ui/wrap/fade_wrap.cpp
     ui/wrap/fade_wrap.h
     ui/wrap/follow_slide_wrap.cpp
