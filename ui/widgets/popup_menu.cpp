@@ -9,6 +9,7 @@
 #include "base/platform/base_platform_info.h"
 #include "base/invoke_queued.h"
 #include "base/weak_qptr.h"
+#include "ui/effects/soft_motion.h"
 #include "ui/image/image_prepare.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/platform/ui_platform_utility.h"
@@ -40,6 +41,29 @@ namespace Ui {
 namespace {
 
 constexpr auto kSubmenuAimDelay = crl::time(300);
+constexpr auto kContentFadeDuration = crl::time(120);
+
+[[nodiscard]] QPixmap GrabContent(not_null<QWidget*> menu) {
+	SendPendingMoveResizeEvents(menu);
+	const auto ratio = style::DevicePixelRatio();
+	auto result = QImage(
+		menu->size() * ratio,
+		QImage::Format_ARGB32_Premultiplied);
+	result.setDevicePixelRatio(ratio);
+	result.fill(Qt::transparent);
+	{
+		QPainter p(&result);
+		Platform::SetPopupContentGrab(true);
+		for (const auto child : menu->children()) {
+			const auto widget = qobject_cast<QWidget*>(child);
+			if (widget && !widget->isWindow()) {
+				RenderWidget(p, widget, widget->pos());
+			}
+		}
+		Platform::SetPopupContentGrab(false);
+	}
+	return PixmapFromImage(std::move(result));
+}
 
 [[nodiscard]] int MenuRadius(const style::PopupMenu &st) {
 	return SoftControls() ? st::popupMenuSoftRadius : st.radius;
@@ -437,8 +461,15 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
 				.toggling = true,
 			});
 		}
-		p.setOpacity(_a_opacity.value(0.));
-		p.drawPixmap(0, 0, _cache);
+		const auto shown = _a_opacity.value(0.);
+		if (_nativeBackdrop) {
+			paintBg(p);
+		}
+		p.setOpacity(shown);
+		p.drawPixmap(
+			0,
+			_nativeBackdrop ? anim::interpolate(SoftToastRise(), 0, shown) : 0,
+			_cache);
 	} else if (_hiding || isHidden()) {
 		hideFinished();
 	} else if (_showAnimation) {
@@ -834,6 +865,9 @@ void PopupMenu::hideFast() {
 void PopupMenu::hideFinished() {
 	_hiding = false;
 	_a_show.stop();
+	if (_nativeBackdrop && !_cache.isNull()) {
+		showChildren();
+	}
 	_cache = QPixmap();
 	_animatePhase = AnimatePhase::Hidden;
 	if (!isHidden()) {
@@ -861,6 +895,10 @@ void PopupMenu::prepareCache() {
 void PopupMenu::startOpacityAnimation(bool hiding) {
 	if (!_useTransparency || _nativeBackdrop) {
 		_a_opacity.stop();
+		if (_nativeBackdrop && !_cache.isNull()) {
+			_cache = QPixmap();
+			showChildren();
+		}
 		_hiding = hiding;
 		if (_nativeBackdrop) {
 			_animatePhase = hiding
@@ -949,7 +987,21 @@ void PopupMenu::prepareShowAnimation() {
 }
 
 void PopupMenu::startShowAnimation() {
-	if (!_useTransparency || _nativeBackdrop) {
+	if (_nativeBackdrop && Platform::PopupContentFade()) {
+		_a_show.stop();
+		showChildren();
+		_cache = GrabContent(this);
+		hideChildren();
+		_hiding = false;
+		_animatePhase = AnimatePhase::StartShow;
+		_a_opacity.start(
+			[=] { opacityAnimationCallback(); },
+			0.,
+			1.,
+			kContentFadeDuration,
+			anim::easeOutCubic);
+		return;
+	} else if (!_useTransparency || _nativeBackdrop) {
 		// WHY: the system backdrop covers the whole window at once, so an
 		// animated frame would show an empty frosted box around it.
 		_a_show.stop();
@@ -988,6 +1040,9 @@ void PopupMenu::opacityAnimationCallback() {
 		if (_hiding) {
 			hideFinished();
 		} else {
+			if (_nativeBackdrop) {
+				_cache = QPixmap();
+			}
 			showChildren();
 			_animatePhase = AnimatePhase::Shown;
 		}
@@ -1255,6 +1310,11 @@ bool PopupMenu::prepareGeometryFor(
 
 void PopupMenu::showPrepared(TriggeredSource source) {
 	startShowAnimation();
+	if (_nativeBackdrop
+		&& source == TriggeredSource::Keyboard
+		&& _a_opacity.animating()) {
+		startOpacityAnimation(false);
+	}
 
 	if (::Platform::IsWindows()) {
 		ForceFullRepaintSync(this);

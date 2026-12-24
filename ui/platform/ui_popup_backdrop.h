@@ -16,6 +16,8 @@ class QWidget;
 
 namespace Ui::Platform {
 
+extern const char kOptionPopupContentFade[];
+
 void SetPopupBackdrop(bool enabled, float64 fillOpacity);
 [[nodiscard]] bool PopupBackdrop();
 
@@ -25,5 +27,8 @@ void RemovePopupBackdrop(not_null<QWidget*> window);
 
 [[nodiscard]] bool InPopupBackdrop(QPainter &p);
 void FillPopupBackground(QPainter &p, const QRect &rect, QColor color);
+
+[[nodiscard]] bool PopupContentFade();
+void SetPopupContentGrab(bool grabbing);
 
 } // namespace Ui::Platform

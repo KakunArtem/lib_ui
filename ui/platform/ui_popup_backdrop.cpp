@@ -6,6 +6,9 @@
 //
 #include "ui/platform/ui_popup_backdrop.h"
 
+#include "base/options.h"
+#include "ui/effects/soft_motion.h"
+
 #include <QtGui/QPainter>
 #include <QtWidgets/QWidget>
 
@@ -21,6 +24,14 @@ constexpr auto kProperty = "_ui_popup_backdrop";
 
 auto Enabled = false;
 auto FillOpacity = 1.;
+auto ContentGrab = false;
+
+base::options::toggle OptionPopupContentFade({
+	.id = kOptionPopupContentFade,
+	.name = "Fade menu items in",
+	.description = "Prototype: the items of a frosted menu fade in "
+		"under advanced animations.",
+});
 
 #ifdef Q_OS_WIN
 constexpr auto kDWMWA_USE_IMMERSIVE_DARK_MODE = DWORD(20);
@@ -33,6 +44,8 @@ constexpr auto kDWMSBT_TRANSIENTWINDOW = DWORD(3);
 #endif // Q_OS_WIN
 
 } // namespace
+
+const char kOptionPopupContentFade[] = "popup-content-fade";
 
 void SetPopupBackdrop(bool enabled, float64 fillOpacity) {
 	Enabled = enabled;
@@ -109,11 +122,19 @@ bool InPopupBackdrop(QPainter &p) {
 }
 
 void FillPopupBackground(QPainter &p, const QRect &rect, QColor color) {
-	color.setAlphaF(color.alphaF() * FillOpacity);
+	color.setAlphaF(ContentGrab ? 0. : (color.alphaF() * FillOpacity));
 	const auto mode = p.compositionMode();
 	p.setCompositionMode(QPainter::CompositionMode_Source);
 	p.fillRect(rect, color);
 	p.setCompositionMode(mode);
+}
+
+bool PopupContentFade() {
+	return OptionPopupContentFade.value() && AdvancedMotion();
+}
+
+void SetPopupContentGrab(bool grabbing) {
+	ContentGrab = grabbing;
 }
 
 } // namespace Ui::Platform
