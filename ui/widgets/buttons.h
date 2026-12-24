@@ -138,6 +138,7 @@ private:
 	QMargins _textMargins;
 	int _width = 0;
 	std::optional<QColor> _colorOverride;
+	Animations::Simple _pressAnimation;
 
 	const style::FlatButton &_st;
 

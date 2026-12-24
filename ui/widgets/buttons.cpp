@@ -9,6 +9,7 @@
 #include "ui/effects/ripple_animation.h"
 #include "ui/effects/cross_animation.h"
 #include "ui/effects/numbers_animation.h"
+#include "ui/effects/soft_motion.h"
 #include "ui/image/image_prepare.h"
 #include "ui/text/text_utilities.h"
 #include "ui/widgets/checkbox.h"
@@ -22,6 +23,9 @@
 
 namespace Ui {
 namespace {
+
+constexpr auto kPressDuration = crl::time(120);
+constexpr auto kPressScale = 0.97;
 
 class SimpleRippleButton : public RippleButton {
 public:
@@ -265,6 +269,19 @@ int32 FlatButton::textWidth() const {
 
 void FlatButton::onStateChanged(State was, StateChangeSource source) {
 	RippleButton::onStateChanged(was, source);
+	const auto down = isDown();
+	if ((_st.capsuleHeight > 0) && (down != bool(was & StateFlag::Down))) {
+		if (AdvancedMotion()) {
+			_pressAnimation.start(
+				[=] { update(); },
+				_pressAnimation.value(down ? 0. : 1.),
+				down ? 1. : 0.,
+				kPressDuration,
+				anim::easeOutCubic);
+		} else {
+			_pressAnimation.stop();
+		}
+	}
 	update();
 }
 
@@ -325,7 +342,19 @@ std::optional<QColor> FlatButton::paintCapsule(
 	auto hq = PainterHighQualityEnabler(p);
 	p.setPen(Qt::NoPen);
 	p.setBrush(over ? tint->over : tint->rest);
-	p.drawRoundedRect(capsule, radius, radius);
+	const auto pressed = _pressAnimation.value(
+		(AdvancedMotion() && isDown()) ? 1. : 0.);
+	if (pressed > 0.) {
+		const auto skip = (1. - kPressScale) * pressed / 2.;
+		const auto x = capsule.width() * skip;
+		const auto y = capsule.height() * skip;
+		p.drawRoundedRect(
+			QRectF(capsule).adjusted(x, y, -x, -y),
+			radius,
+			radius);
+	} else {
+		p.drawRoundedRect(capsule, radius, radius);
+	}
 	return tint->label;
 }
 
