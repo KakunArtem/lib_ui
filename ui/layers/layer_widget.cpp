@@ -10,6 +10,7 @@
 #include "ui/layers/box_layer_widget.h"
 #include "ui/widgets/shadow.h"
 #include "ui/widgets/soft_controls.h"
+#include "ui/effects/soft_motion.h"
 #include "ui/image/image_prepare.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
@@ -26,6 +27,7 @@ namespace Ui {
 namespace {
 
 constexpr auto kSoftHideDuration = crl::time(130);
+constexpr auto kSoftShowScale = 0.96;
 
 auto MainMenuCornerRadius = 0;
 
@@ -365,11 +367,25 @@ void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
 	if (!_layerCache.isNull() && layerOpacity > 0) {
 		p.setOpacity(layerOpacity);
 		const auto &extend = st::boxRoundShadow.extend;
-		Ui::DrawPixmapLeft(
-			p,
-			layerBox.topLeft() - QPoint(extend.left(), extend.top()),
-			width(),
-			_layerCache);
+		if (layerOpacity < 1. && AdvancedMotion()) {
+			const auto skip = (1. - kSoftShowScale) * (1. - layerOpacity) / 2.;
+			const auto full = QRectF(style::rtlrect(
+				layerBox.marginsAdded(extend),
+				width()));
+			const auto x = full.width() * skip;
+			const auto y = full.height() * skip;
+			auto hq = PainterHighQualityEnabler(p);
+			p.drawPixmap(
+				full.adjusted(x, y, -x, -y),
+				_layerCache,
+				QRectF(_layerCache.rect()));
+		} else {
+			Ui::DrawPixmapLeft(
+				p,
+				layerBox.topLeft() - QPoint(extend.left(), extend.top()),
+				width(),
+				_layerCache);
+		}
 	}
 	if (!_mainMenuCache.isNull() && mainMenuRight > 0) {
 		p.setOpacity(1.);
