@@ -60,6 +60,8 @@ void SetSoftControlHover(QColor hover) {
 QColor ControlFill(const style::color &fill) {
 	if (!Enabled || IsChatBarFill(fill)) {
 		return fill->c;
+	} else if (fill.operator->() == st::searchedBarBg.operator->()) {
+		return Hover;
 	}
 	return ResolveControlFill(fill->c, {
 		.windowBg = st::windowBg->c,
