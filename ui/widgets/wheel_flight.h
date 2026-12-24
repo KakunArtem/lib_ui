@@ -25,7 +25,9 @@ public:
 		Fn<void(int)> apply);
 
 	void add(int delta);
+	void land();
 	void stop();
+	[[nodiscard]] int left() const;
 
 private:
 	void step();
@@ -35,6 +37,7 @@ private:
 	const Fn<void(int)> _apply;
 	Spring _spring;
 	int _applied = 0;
+	bool _shifted = false;
 
 };
 

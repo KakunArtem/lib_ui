@@ -60,27 +60,56 @@ void WheelFlight::add(int delta) {
 	if (!_spring.animating() || now != _applied) {
 		_spring.set(now);
 		_applied = now;
+		_shifted = false;
 	}
 	_spring.moveTo(_clamp(int(base::SafeRound(target)) + delta));
+}
+
+void WheelFlight::land() {
+	if (!_spring.animating()) {
+		return;
+	}
+	const auto now = _position();
+	const auto target = _clamp(
+		int(base::SafeRound(_spring.target())) + (now - _applied));
+	_spring.set(target);
+	_applied = target;
+	if (target != now) {
+		const auto onstack = _apply;
+		onstack(target);
+	}
 }
 
 void WheelFlight::stop() {
 	_spring.set(_position());
 }
 
+int WheelFlight::left() const {
+	return _spring.animating()
+		? (int(base::SafeRound(_spring.target())) - _applied)
+		: 0;
+}
+
 void WheelFlight::step() {
 	const auto now = _position();
 	if (now != _applied) {
+		if (base::take(_shifted)) {
+			stop();
+			return;
+		}
 		const auto target = _spring.target() + (now - _applied);
+		_shifted = true;
 		_applied = now;
 		_spring.set(now);
 		_spring.moveTo(_clamp(int(base::SafeRound(target))));
 		return;
 	}
+	_shifted = false;
 	const auto next = int(base::SafeRound(_spring.value()));
 	if (next != now) {
 		_applied = next;
-		_apply(next);
+		const auto onstack = _apply;
+		onstack(next);
 	}
 }
 

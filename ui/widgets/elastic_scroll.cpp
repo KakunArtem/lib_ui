@@ -78,10 +78,14 @@ constexpr auto kSoftBarGrow = 2.;
 
 base::flat_map<ElasticScroll*, std::unique_ptr<WheelFlight>> WheelFlights;
 
-void StopWheelFlight(not_null<ElasticScroll*> scroll) {
+[[nodiscard]] WheelFlight *WheelFlightFor(not_null<ElasticScroll*> scroll) {
 	const auto i = WheelFlights.find(scroll);
-	if (i != end(WheelFlights)) {
-		i->second->stop();
+	return (i != end(WheelFlights)) ? i->second.get() : nullptr;
+}
+
+void StopWheelFlight(not_null<ElasticScroll*> scroll) {
+	if (const auto flight = WheelFlightFor(scroll)) {
+		flight->stop();
 	}
 }
 
@@ -955,7 +959,8 @@ bool ElasticScroll::handleWheelEvent(
 	if (phase == Qt::NoScrollPhase) {
 		if (_overscroll == currentOverscrollDefault()) {
 			const auto weak = base::make_weak(this);
-			requestBottomContent(delta);
+			const auto gliding = WheelFlightFor(this);
+			requestBottomContent(delta + (gliding ? gliding->left() : 0));
 			if (!weak) {
 				return true;
 			}
@@ -976,7 +981,13 @@ bool ElasticScroll::handleWheelEvent(
 					return true;
 				}
 			} else {
-				StopWheelFlight(this);
+				const auto flight = delta ? WheelFlightFor(this) : nullptr;
+				if (flight) {
+					flight->land();
+					if (!weak) {
+						return true;
+					}
+				}
 				tryScrollTo(_state.visibleFrom + delta);
 			}
 			_movement = Movement::None;
