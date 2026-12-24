@@ -40,6 +40,8 @@ public:
 		Fn<void()> updated,
 		float64 response = kSpringResponse,
 		float64 precision = 0.5);
+	Spring(const Spring &other) = delete;
+	Spring &operator=(const Spring &other) = delete;
 
 	void set(float64 value);
 	void moveTo(float64 target);

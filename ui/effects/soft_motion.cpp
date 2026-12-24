@@ -39,7 +39,9 @@ void SpringValue::retarget(float64 to, float64 response) {
 	target = to;
 	const auto x = value - target;
 	const auto limit = response * std::abs(x);
-	if ((x > 0.) ? (velocity < -limit) : (velocity > limit)) {
+	if (x == 0.) {
+		velocity = 0.;
+	} else if ((x > 0.) ? (velocity < -limit) : (velocity > limit)) {
 		velocity = (x > 0.) ? -limit : limit;
 	}
 }
@@ -95,8 +97,10 @@ void Spring::finish() {
 	const auto changed = _animation.animating()
 		|| (_state.value != _state.target);
 	land();
-	if (changed && _updated) {
-		_updated();
+	if (changed) {
+		if (const auto onstack = _updated) {
+			onstack();
+		}
 	}
 }
 
@@ -120,11 +124,10 @@ bool Spring::step(crl::time now) {
 		|| _state.settled(_precision, _response)
 		|| (now - _started >= limit);
 	if (done) {
-		_state.value = _state.target;
-		_state.velocity = 0.;
+		land();
 	}
-	if (_updated) {
-		_updated();
+	if (const auto onstack = _updated) {
+		onstack();
 	}
 	return !done;
 }
