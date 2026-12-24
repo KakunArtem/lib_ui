@@ -777,7 +777,7 @@ void PopupMenu::hideMenu(bool fast) {
 	if (isHidden() || (_hiding && !fast)) {
 		return;
 	}
-	if (_parent && !_a_opacity.animating()) {
+	if (_parent && (_nativeBackdrop || !_a_opacity.animating())) {
 		_parent->childHiding(this);
 	}
 	if (fast) {
@@ -1106,6 +1106,9 @@ void PopupMenu::popup(const QPoint &p) {
 	_hiding = false;
 	_a_opacity.stop();
 	_a_show.stop();
+	if (_nativeBackdrop && !_cache.isNull()) {
+		showChildren();
+	}
 	_cache = QPixmap();
 	hide();
 	if (_deleteOnHide) {
