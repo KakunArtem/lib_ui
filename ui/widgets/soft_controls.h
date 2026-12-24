@@ -36,8 +36,9 @@ void SetSoftControls(bool enabled);
 void SetSoftControlHover(QColor hover);
 [[nodiscard]] QColor ControlFill(const style::color &fill);
 
-// The corner of a button: its style's own radius when it has one, then
-// the soft radius (at most half the height), then the toolkit fallback.
+// The corner of a button: its style's own radius, raised to the soft one
+// when they are close, then the soft radius (at most half the height),
+// then the toolkit fallback.
 [[nodiscard]] int ResolveButtonRadius(
 	int styleRadius,
 	int height,
@@ -47,6 +48,10 @@ void SetSoftControlHover(QColor hover);
 // Zero, the default, keeps st::buttonRadius.
 void SetSoftButtonRadius(int radius);
 [[nodiscard]] int ButtonRadius(int styleRadius, int height);
+
+// Zero, the default, keeps the style height of a button of a box.
+void SetSoftBoxButtonHeight(int height);
+[[nodiscard]] int BoxButtonHeight(int styleHeight);
 
 struct SoftButtonTint {
 	QColor rest;

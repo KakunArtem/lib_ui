@@ -123,6 +123,8 @@ private:
 	[[nodiscard]] int titleHeight() const;
 	[[nodiscard]] int titleExtraHeight() const;
 	void updateContentGeometry();
+	void updateButtonHeight(not_null<AbstractButton*> added);
+	[[nodiscard]] int buttonHeight() const;
 	[[nodiscard]] int buttonsHeight() const;
 	[[nodiscard]] int buttonsTop() const;
 	[[nodiscard]] int contentTop() const;
@@ -157,6 +159,7 @@ private:
 
 	std::vector<object_ptr<AbstractButton>> _buttons;
 	object_ptr<AbstractButton> _leftButton = { nullptr };
+	bool _tallButtons = false;
 	std::vector<base::unique_qptr<AbstractButton>> _topButtons;
 	std::unique_ptr<LoadingProgress> _loadingProgress;
 

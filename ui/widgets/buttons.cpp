@@ -457,6 +457,29 @@ std::optional<SoftButtonTint> RoundButton::softTint() const {
 	return TintForButton(_st.textFg->c);
 }
 
+void RoundButton::setBoxButton(bool boxButton) {
+	if (_boxButton == boxButton) {
+		return;
+	}
+	_boxButton = boxButton;
+	if (fillHeight() != _st.height) {
+		resizeToText(_textFull.current());
+	}
+}
+
+int RoundButton::fillHeight() const {
+	return _boxButton ? BoxButtonHeight(_st.height) : _st.height;
+}
+
+int RoundButton::fillRadius() const {
+	const auto height = fillHeight();
+	return std::min(ButtonRadius(_st.radius, height), height / 2);
+}
+
+int RoundButton::textTop() const {
+	return _st.textTop - (_st.height - fillHeight()) / 2;
+}
+
 void RoundButton::setCornerRadii(
 		int topLeft,
 		int topRight,
@@ -483,11 +506,11 @@ void RoundButton::resizeToText(const TextWithEntities &text) {
 			: 0;
 		resize(
 			_fullWidthOverride + padding,
-			_st.height + _st.padding.top() + _st.padding.bottom());
+			fillHeight() + _st.padding.top() + _st.padding.bottom());
 	} else if (_fullWidthOverride < 0) {
 		resize(
 			innerWidth - _fullWidthOverride,
-			_st.height + _st.padding.top() + _st.padding.bottom());
+			fillHeight() + _st.padding.top() + _st.padding.bottom());
 	} else if (_st.width <= 0) {
 		const auto minWidth = softTint()
 			? std::max(_st.minWidth, st::softButtonMinWidth)
@@ -496,11 +519,11 @@ void RoundButton::resizeToText(const TextWithEntities &text) {
 			(std::max(innerWidth - _st.width, minWidth)
 				+ _st.padding.left()
 				+ _st.padding.right()),
-			_st.height + _st.padding.top() + _st.padding.bottom());
+			fillHeight() + _st.padding.top() + _st.padding.bottom());
 	} else {
 		resize(
 			_st.width + _st.padding.left() + _st.padding.right(),
-			_st.height + _st.padding.top() + _st.padding.bottom());
+			fillHeight() + _st.padding.top() + _st.padding.bottom());
 	}
 	setNaturalWidth(width());
 
@@ -526,7 +549,7 @@ int RoundButton::contentWidth() const {
 		const auto padding = _fullRadius
 			? (_st.padding.left() + _st.padding.right())
 			: 0;
-		const auto delta = _st.height - _st.style.font->height;
+		const auto delta = fillHeight() - _st.style.font->height;
 		if (_fullWidthOverride < result + delta) {
 			return std::max(_fullWidthOverride - delta - padding, 1);
 		}
@@ -561,7 +584,7 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 					(*_cornerRadii)[2],
 					(*_cornerRadii)[3]));
 		} else {
-			const auto radius = ButtonRadius(_st.radius, _st.height);
+			const auto radius = fillRadius();
 			p.drawRoundedRect(fill, radius, radius);
 		}
 	};
@@ -573,7 +596,11 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 			: changed
 			? QBrush(mapped)
 			: rect.color()->b;
-		if (_fullRadius || _cornerRadii || _brushOverride || changed) {
+		if (_fullRadius
+			|| _cornerRadii
+			|| _brushOverride
+			|| changed
+			|| (fillHeight() != _st.height)) {
 			drawBrush(brush);
 		} else {
 			rect.paint(p, fill);
@@ -601,7 +628,7 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 			_rippleOverride ? &*_rippleOverride : nullptr);
 	}
 
-	const auto textTop = _st.padding.top() + _st.textTop;
+	const auto textTop = _st.padding.top() + this->textTop();
 	auto textLeft = _st.padding.left()
 		+ ((width()
 			- innerWidth
@@ -617,7 +644,7 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 		? _st.iconPosition.x()
 		: (textLeft + _st.iconPosition.x() - _st.icon.width());
 	const auto iconTop = (_st.iconPosition.y() >= 0)
-		? _st.iconPosition.y()
+		? (_st.iconPosition.y() - (_st.height - fillHeight()) / 2)
 		: (textTop + _st.iconPosition.y());
 	const auto widthForText = std::max(innerWidth - addedWidth(), 0);
 	if (!_text.isEmpty()) {
@@ -685,7 +712,7 @@ QImage RoundButton::prepareRippleMask() const {
 	}
 	return RippleAnimation::RoundRectMask(
 		rounded.size(),
-		ButtonRadius(_st.radius, _st.height));
+		fillRadius());
 }
 
 QPoint RoundButton::prepareRippleStartPosition() const {

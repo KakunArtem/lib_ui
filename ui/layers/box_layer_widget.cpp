@@ -9,6 +9,7 @@
 #include "ui/effects/radial_animation.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/labels.h"
+#include "ui/widgets/soft_controls.h"
 #include "ui/painter.h"
 #include "base/timer.h"
 #include "styles/style_layers.h"
@@ -116,21 +117,26 @@ const style::Box &BoxLayerWidget::style() {
 	return st();
 }
 
+int BoxLayerWidget::buttonHeight() const {
+	const auto height = st().buttonHeight;
+	return _tallButtons ? height : BoxButtonHeight(height);
+}
+
 int BoxLayerWidget::buttonsHeight() const {
 	const auto padding = st().buttonPadding;
-	return padding.top() + st().buttonHeight + padding.bottom();
+	return padding.top() + buttonHeight() + padding.bottom();
 }
 
 int BoxLayerWidget::buttonsTop() const {
 	const auto padding = st().buttonPadding;
-	return height() - padding.bottom() - st().buttonHeight;
+	return height() - padding.bottom() - buttonHeight();
 }
 
 QRect BoxLayerWidget::loadingRect() const {
 	const auto padding = st().buttonPadding;
 	const auto size = st::boxLoadingSize;
 	const auto skipx = st::boxTitlePosition.x();
-	const auto skipy = (st().buttonHeight - size) / 2;
+	const auto skipy = (buttonHeight() - size) / 2;
 	return QRect(
 		skipx,
 		height() - padding.bottom() - skipy - size,
@@ -372,11 +378,13 @@ void BoxLayerWidget::addButton(object_ptr<AbstractButton> button) {
 	const auto raw = _buttons.back().data();
 	raw->setParent(this);
 	raw->show();
-	if (_buttons.size() == 1) {
-		if (const auto round = dynamic_cast<RoundButton*>(raw)) {
+	if (const auto round = dynamic_cast<RoundButton*>(raw)) {
+		round->setBoxButton(true);
+		if (_buttons.size() == 1) {
 			round->setSoftTinted(true);
 		}
 	}
+	updateButtonHeight(raw);
 	if (st().buttonWide) {
 		widthValue() | rpl::on_next([=](int width) {
 			const auto buttonWidth = width
@@ -401,11 +409,28 @@ void BoxLayerWidget::addButton(object_ptr<AbstractButton> button) {
 	}, raw->lifetime());
 }
 
+void BoxLayerWidget::updateButtonHeight(not_null<AbstractButton*> added) {
+	const auto tall = (added->height() > BoxButtonHeight(st().buttonHeight));
+	if (_tallButtons == tall || (!tall && _buttons.size() > 1)) {
+		return;
+	}
+	_tallButtons = tall;
+	if (BoxButtonHeight(st().buttonHeight) == st().buttonHeight) {
+		return;
+	}
+	updateMaxRealHeight();
+	updateSize();
+	updateContentGeometry();
+}
+
 void BoxLayerWidget::addLeftButton(object_ptr<AbstractButton> button) {
 	_leftButton = std::move(button);
 	const auto raw = _leftButton.data();
 	raw->setParent(this);
 	raw->show();
+	if (const auto round = dynamic_cast<RoundButton*>(raw)) {
+		round->setBoxButton(true);
+	}
 	raw->widthValue(
 	) | rpl::on_next([=] {
 		updateButtonsPositions();

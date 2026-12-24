@@ -191,6 +191,9 @@ public:
 	// Under soft controls a button without its own fill gets a tint of its
 	// label color. A filled button is not changed.
 	void setSoftTinted(bool tinted);
+
+	void setBoxButton(bool boxButton);
+	[[nodiscard]] int textTop() const;
 	void setCornerRadii(
 		int topLeft,
 		int topRight,
@@ -210,6 +213,8 @@ private:
 	void numbersAnimationCallback();
 	void resizeToText(const TextWithEntities &text);
 	[[nodiscard]] int addedWidth() const;
+	[[nodiscard]] int fillHeight() const;
+	[[nodiscard]] int fillRadius() const;
 	[[nodiscard]] std::optional<SoftButtonTint> softTint() const;
 
 	rpl::variable<TextWithEntities> _textFull;
@@ -232,6 +237,7 @@ private:
 	RoundButtonTextTransform _transform = RoundButtonTextTransform::NoTransform;
 	bool _fullRadius = false;
 	bool _softTinted = false;
+	bool _boxButton = false;
 	std::optional<std::array<int, 4>> _cornerRadii;
 
 };
