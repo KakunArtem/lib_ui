@@ -317,10 +317,14 @@ std::optional<QColor> FlatButton::paintCapsule(
 		inner.y() + (inner.height() - _st.capsuleHeight) / 2,
 		capsuleWidth,
 		_st.capsuleHeight);
+	const auto over = isOver() || isDown();
+	if (_st.capsuleOverOnly && !over) {
+		return tint->label;
+	}
 	const auto radius = ButtonRadius(0, _st.capsuleHeight);
 	auto hq = PainterHighQualityEnabler(p);
 	p.setPen(Qt::NoPen);
-	p.setBrush((isOver() || isDown()) ? tint->over : tint->rest);
+	p.setBrush(over ? tint->over : tint->rest);
 	p.drawRoundedRect(capsule, radius, radius);
 	return tint->label;
 }
